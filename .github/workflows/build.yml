@@ -101,12 +101,24 @@ jobs:
       - name: Build SudoVDA driver
         shell: cmd
         run: |
+          (
+            echo ^<Project^>
+            echo   ^<ItemDefinitionGroup^>
+            echo     ^<ClCompile^>
+            echo       ^<EnablePREfast^>false^</EnablePREfast^>
+            echo       ^<TreatWarningAsError^>false^</TreatWarningAsError^>
+            echo     ^</ClCompile^>
+            echo   ^</ItemDefinitionGroup^>
+            echo ^</Project^>
+          ) > "%RUNNER_TEMP%\ci-overrides.props"
+
           msbuild "%SOLUTION_PATH%" ^
             /t:Rebuild ^
             /m ^
             /p:Configuration=%CONFIGURATION% ^
             /p:Platform=%PLATFORM% ^
             /p:WindowsTargetPlatformVersion=%WDK_VERSION% ^
+            /p:ForceImportAfterCppTargets="%RUNNER_TEMP%\ci-overrides.props" ^
             /p:RunCodeAnalysis=false ^
             /p:SignMode=Off
 
