@@ -1,4 +1,4 @@
-name: Build SudoVDA (Windows)
+name: Build AirTrolVDD (Windows)
 
 on:
   push:
@@ -38,7 +38,7 @@ jobs:
         platform: [ x64, ARM64 ]
 
     env:
-      SOLUTION_PATH: 'Virtual Display Driver (HDR)\SudoVDA.sln'
+      SOLUTION_PATH: 'Virtual Display Driver (HDR)\AirTrolVDD.sln'
       CONFIGURATION: ${{ inputs.configuration || 'Release' }}
       PLATFORM: ${{ matrix.platform }}
       TEST_SIGN: ${{ github.event_name != 'workflow_dispatch' || inputs.test_sign }}
@@ -98,7 +98,7 @@ jobs:
             Write-Host "Verified toolset path: $toolsetPath"
           }
 
-      - name: Build SudoVDA driver
+      - name: Build AirTrolVDD driver
         shell: cmd
         run: |
           (
@@ -129,12 +129,12 @@ jobs:
           SIGN_CERT_PASSWORD: ${{ secrets.SIGN_CERT_PASSWORD }}
         run: |
           $outDir = Join-Path "Virtual Display Driver (HDR)" "$($env:PLATFORM)\$($env:CONFIGURATION)"
-          $pkgDir = Join-Path $outDir "SudoVDA"
+          $pkgDir = Join-Path $outDir "AirTrolVDD"
 
-          if (-not (Test-Path (Join-Path $pkgDir "SudoVDA.dll")) -or -not (Test-Path (Join-Path $pkgDir "SudoVDA.inf"))) {
+          if (-not (Test-Path (Join-Path $pkgDir "AirTrolVDD.dll")) -or -not (Test-Path (Join-Path $pkgDir "AirTrolVDD.inf"))) {
             Write-Host "Output directory listing ($outDir):"
             if (Test-Path $outDir) { Get-ChildItem -Path $outDir -Recurse }
-            throw "Expected driver files (SudoVDA.dll, SudoVDA.inf) were not found in: $pkgDir"
+            throw "Expected driver files (AirTrolVDD.dll, AirTrolVDD.inf) were not found in: $pkgDir"
           }
 
           $useCustomCert = -not [string]::IsNullOrWhiteSpace($env:SIGN_CERT_BASE64)
@@ -169,10 +169,10 @@ jobs:
 
           $pkgDirAbs = (Resolve-Path $pkgDir).Path
           $inf2catOs = if ($env:PLATFORM -eq "ARM64") { "10_VB_ARM64" } else { "10_VB_X64" }
-          $dllPath = Join-Path $pkgDirAbs "SudoVDA.dll"
-          $catPath = Join-Path $pkgDirAbs "sudovda.cat"
-          $cerPath = Join-Path $pkgDirAbs "SudoVDA.cer"
-          $tempPfx = Join-Path $env:RUNNER_TEMP "sudovda-sign.pfx"
+          $dllPath = Join-Path $pkgDirAbs "AirTrolVDD.dll"
+          $catPath = Join-Path $pkgDirAbs "airtrolvdd.cat"
+          $cerPath = Join-Path $pkgDirAbs "AirTrolVDD.cer"
+          $tempPfx = Join-Path $env:RUNNER_TEMP "airtrolvdd-sign.pfx"
 
           try {
             if ($useCustomCert) {
@@ -184,10 +184,10 @@ jobs:
               }
               $signArgs += @("/tr", "http://timestamp.digicert.com", "/td", "SHA256")
             } else {
-              Write-Host "Generating self-signed test certificate for SudoVDA..."
+              Write-Host "Generating self-signed test certificate for AirTrolVDD..."
               $cert = New-SelfSignedCertificate `
                 -Type CodeSigningCert `
-                -Subject "CN=SudoVDA Test Certificate" `
+                -Subject "CN=AirTrolVDD Test Certificate" `
                 -KeyAlgorithm RSA `
                 -KeyLength 2048 `
                 -HashAlgorithm SHA256 `
@@ -203,17 +203,17 @@ jobs:
               Remove-Item $catPath -Force
             }
 
-            # 2. Sign SudoVDA.dll
+            # 2. Sign AirTrolVDD.dll
             & $signtool @signArgs $dllPath
-            if ($LASTEXITCODE -ne 0) { throw "signtool failed for SudoVDA.dll (exit code $LASTEXITCODE)" }
+            if ($LASTEXITCODE -ne 0) { throw "signtool failed for AirTrolVDD.dll (exit code $LASTEXITCODE)" }
 
-            # 3. Regenerate sudovda.cat using the signed DLL and stamped INF
+            # 3. Regenerate airtrolvdd.cat using the signed DLL and stamped INF
             & $inf2cat "/driver:$pkgDirAbs" "/os:$inf2catOs" "/uselocaltime"
             if ($LASTEXITCODE -ne 0) { throw "inf2cat failed (exit code $LASTEXITCODE)" }
 
-            # 4. Sign sudovda.cat
+            # 4. Sign airtrolvdd.cat
             & $signtool @signArgs $catPath
-            if ($LASTEXITCODE -ne 0) { throw "signtool failed for sudovda.cat (exit code $LASTEXITCODE)" }
+            if ($LASTEXITCODE -ne 0) { throw "signtool failed for airtrolvdd.cat (exit code $LASTEXITCODE)" }
 
             # 5. Export public .cer alongside driver files for test-sign installations
             if ($useTestSign) {
@@ -229,26 +229,26 @@ jobs:
         shell: pwsh
         run: |
           $outDir = Join-Path "Virtual Display Driver (HDR)" "$($env:PLATFORM)\$($env:CONFIGURATION)"
-          $pkgDir = Join-Path $outDir "SudoVDA"
-          $distDriverDir = Join-Path "dist" "SudoVDA-$($env:PLATFORM)-$($env:CONFIGURATION)"
+          $pkgDir = Join-Path $outDir "AirTrolVDD"
+          $distDriverDir = Join-Path "dist" "AirTrolVDD-$($env:PLATFORM)-$($env:CONFIGURATION)"
           $distSymbolsDir = Join-Path "dist" "symbols-$($env:PLATFORM)-$($env:CONFIGURATION)"
 
           New-Item -ItemType Directory -Path $distDriverDir -Force | Out-Null
           New-Item -ItemType Directory -Path $distSymbolsDir -Force | Out-Null
 
-          foreach ($file in @("SudoVDA.dll", "SudoVDA.inf", "sudovda.cat", "SudoVDA.cer")) {
+          foreach ($file in @("AirTrolVDD.dll", "AirTrolVDD.inf", "airtrolvdd.cat", "AirTrolVDD.cer")) {
             $src = Join-Path $pkgDir $file
             if (Test-Path $src) {
               Copy-Item -Path $src -Destination $distDriverDir -Force
             }
           }
 
-          $pdbPath = Join-Path $outDir "SudoVDA.pdb"
+          $pdbPath = Join-Path $outDir "AirTrolVDD.pdb"
           if (Test-Path $pdbPath) {
             Copy-Item -Path $pdbPath -Destination $distSymbolsDir -Force
           }
 
-          foreach ($required in @("SudoVDA.dll", "SudoVDA.inf", "sudovda.cat")) {
+          foreach ($required in @("AirTrolVDD.dll", "AirTrolVDD.inf", "airtrolvdd.cat")) {
             if (-not (Test-Path (Join-Path $distDriverDir $required))) {
               throw "Missing required driver artifact: $required"
             }
@@ -261,14 +261,14 @@ jobs:
       - name: Upload driver package artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SudoVDA-${{ matrix.platform }}-${{ inputs.configuration || 'Release' }}
-          path: dist/SudoVDA-${{ matrix.platform }}-${{ inputs.configuration || 'Release' }}/
+          name: AirTrolVDD-${{ matrix.platform }}-${{ inputs.configuration || 'Release' }}
+          path: dist/AirTrolVDD-${{ matrix.platform }}-${{ inputs.configuration || 'Release' }}/
           if-no-files-found: error
 
       - name: Upload debug symbols (PDB)
         uses: actions/upload-artifact@v4
         with:
-          name: SudoVDA-${{ matrix.platform }}-${{ inputs.configuration || 'Release' }}-pdb
+          name: AirTrolVDD-${{ matrix.platform }}-${{ inputs.configuration || 'Release' }}-pdb
           path: dist/symbols-${{ matrix.platform }}-${{ inputs.configuration || 'Release' }}/
           if-no-files-found: warn
 
@@ -290,9 +290,9 @@ jobs:
         run: |
           mkdir -p release-assets
           for arch in x64 ARM64; do
-            dir="artifacts/SudoVDA-${arch}-Release"
+            dir="artifacts/AirTrolVDD-${arch}-Release"
             if [ -d "$dir" ]; then
-              (cd "$dir" && zip -r "../../release-assets/SudoVDA-${arch}.zip" .)
+              (cd "$dir" && zip -r "../../release-assets/AirTrolVDD-${arch}.zip" .)
             fi
           done
           ls -lh release-assets

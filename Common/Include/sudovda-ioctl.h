@@ -24,7 +24,7 @@ typedef struct _SUVDA_PROTOCAL_VERSION {
 // Please update the version after ioctl changed
 static const SUVDA_PROTOCAL_VERSION VDAProtocolVersion = { 0, 2, 1, true };
 
-static const char* SUVDA_HARDWARE_ID = "root\\sudomaker\\sudovda";
+static const char* SUVDA_HARDWARE_ID = "root\\airtrol\\airtrolvdd";
 
 // DO NOT CHANGE
 // {4d36e968-e325-11ce-bfc1-08002be10318}

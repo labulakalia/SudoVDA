@@ -295,7 +295,7 @@ void LoadSettings() {
 	LONG lResult;
 
 	// Open the registry key
-	lResult = RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\SudoMaker\\SudoVDA", 0, KEY_READ, &hKey);
+	lResult = RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\AirTrol\\AirTrolVDD", 0, KEY_READ, &hKey);
 	if (lResult != ERROR_SUCCESS) {
 		return;
 	}
@@ -803,9 +803,9 @@ void IndirectDeviceContext::InitAdapter()
 	AdapterCaps.EndPointDiagnostics.TransmissionType = IDDCX_TRANSMISSION_TYPE_WIRED_OTHER;
 
 	// Declare your device strings for telemetry (required)
-	AdapterCaps.EndPointDiagnostics.pEndPointFriendlyName = L"SudoMaker Virtual Display Adapter";
-	AdapterCaps.EndPointDiagnostics.pEndPointManufacturerName = L"SudoMaker";
-	AdapterCaps.EndPointDiagnostics.pEndPointModelName = L"SudoVDA";
+	AdapterCaps.EndPointDiagnostics.pEndPointFriendlyName = L"AirTrol Virtual Display Driver";
+	AdapterCaps.EndPointDiagnostics.pEndPointManufacturerName = L"AirTrol";
+	AdapterCaps.EndPointDiagnostics.pEndPointModelName = L"AirTrolVDD";
 
 	// Declare your hardware and firmware versions (required)
 	IDDCX_ENDPOINT_VERSION Version = {};
